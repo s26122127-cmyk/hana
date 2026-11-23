@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>♡ 拍照二選一 ♡ Y2K 馬卡龍投票器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ===== Y2K 粉色馬卡龍 + 白色點點背景 ===== */
+    body {
+      background-color: #fdf2f8;
+      background-image: 
+        radial-gradient(#ffffff 3px, transparent 3px),
+        radial-gradient(#ffffff 2px, transparent 2px),
+        radial-gradient(#fce7f3 1.5px, transparent 1.5px);
+      background-size: 55px 55px, 38px 38px, 26px 26px;
+      background-position: 0 0, 20px 20px, 10px 10px;
+      font-family: 'Comic Sans MS', 'Segoe UI', 'Apple Color Emoji', cursive, sans-serif;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    /* ===== 馬卡龍卡片 ===== */
+    .macaron-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border: 3px solid #e8a0bf;
+      border-radius: 30px;
+      box-shadow: 
+        8px 8px 0px #f5c6d9, 
+        0 0 30px rgba(232, 160, 191, 0.3),
+        inset 0 0 20px rgba(255, 255, 255, 0.6);
+      transition: all 0.25s ease;
+    }
+    .macaron-card:hover {
+      box-shadow: 
+        10px 10px 0px #f5c6d9, 
+        0 0 45px rgba(232, 160, 191, 0.45),
+        inset 0 0 20px rgba(255, 255, 255, 0.6);
+    }
+
+    /* ===== 馬卡龍按鈕（深粉邊框、非螢光） ===== */
+    .macaron-btn {
+      background: linear-gradient(145deg, #f2b8ce, #e8a0bf);
+      border: 3px solid #c97a9b;
+      border-radius: 60px;
+      box-shadow: 5px 5px 0px #f5c6d9;
+      color: #ffffff;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      text-shadow: 1px 1px 2px rgba(201, 122, 155, 0.5);
+      transition: all 0.15s ease;
+    }
+    .macaron-btn:hover:not(:disabled) {
+      transform: translate(-3px, -3px);
+      box-shadow: 8px 8px 0px #f5c6d9;
+      background: linear-gradient(145deg, #f5c6d9, #e8a0bf);
+    }
+    .macaron-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0px #f5c6d9;
+    }
+    .macaron-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: 2px 2px 0px #f5c6d9;
+    }
+
+    /* ===== 照片框 (1:1) ===== */
+    .photo-box {
+      aspect-ratio: 1 / 1;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      border-radius: 24px;
+      transition: all 0.25s;
+      border: 3px dashed #e8a0bf;
+      background-color: #fdf2f8;
+    }
+    .photo-box.has-image {
+      border: 3px solid #e8a0bf;
+      box-shadow: 0 0 22px rgba(232, 160, 191, 0.45);
+    }
+    .photo-box:active {
+      transform: scale(0.98);
+    }
+
+    /* ===== 馬卡龍輸入框 ===== */
+    .macaron-input {
+      background: rgba(255, 255, 255, 0.95);
+      border: 3px solid #f5c6d9;
+      border-radius: 20px;
+      padding: 12px 18px;
+      outline: none;
+      transition: all 0.2s;
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      color: #a3546e;
+    }
+    .macaron-input::placeholder {
+      color: #e8a0bf;
+    }
+    .macaron-input:focus {
+      border-color: #e8a0bf;
+      box-shadow: 0 0 0 5px rgba(232, 160, 191, 0.25);
+    }
+
+    /* ===== 倒數計時 ===== */
+    .countdown-box {
+      background: linear-gradient(145deg, #fdf2f8, #fce7f3);
+      border: 3px solid #e8a0bf;
+      border-radius: 20px;
+      padding: 8px 20px;
+      font-family: 'Courier New', monospace;
+      font-weight: 900;
+      color: #a3546e;
+      text-shadow: 0 0 10px rgba(163, 84, 110, 0.3);
+      letter-spacing: 2px;
+    }
+
+    /* ===== 隱藏 input ===== */
+    .hidden-input { display: none; }
+
+    /* ===== 飄浮裝飾 ===== */
+    .float-deco {
+      position: fixed;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.55;
+      animation: floatY 5s ease-in-out infinite;
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-18px) rotate(10deg); }
+    }
+
+    /* ===== 載入圈圈 ===== */
+    .macaron-spinner {
+      border: 6px solid #f5c6d9;
+      border-top: 6px solid #a3546e;
+      border-radius: 50%;
+      width: 55px;
+      height: 55px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* ===== 結果彈出 ===== */
+    .result-pop {
+      animation: popIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.3); opacity: 0; }
+      70% { transform: scale(1.08); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* 滾動條 */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #fdf2f8; }
+    ::-webkit-scrollbar-thumb { background: #e8a0bf; border-radius: 4px; }
+
+    /* 管理員按鈕 hover */
+    #adminBtn {
+      transition: all 0.3s ease;
+      border: 3px solid #e8a0bf;
+    }
+    #adminBtn:hover {
+      transform: rotate(90deg) scale(1.15);
+      background: #fdf2f8;
+    }
+
+    /* 選項標籤 */
+    .option-label {
+      background: linear-gradient(145deg, #f5c6d9, #e8a0bf);
+      border-radius: 50px;
+      padding: 3px 16px;
+      color: #a3546e;
+      font-weight: bold;
+      font-size: 0.8rem;
+      display: inline-block;
+      box-shadow: 2px 2px 0px #e8a0bf;
+    }
+  </style>
+</head>
+<body class="min-h-screen relative overflow-x-hidden">
+
+  <!-- 飄浮裝飾 -->
+  <div class="float-deco text-3xl" style="top: 4%; left: 6%; color: #e8a0bf;">✦</div>
+  <div class="float-deco text-2xl" style="top: 12%; right: 8%; color: #c97a9b; animation-delay: 0.6s;">✧</div>
+  <div class="float-deco text-4xl" style="bottom: 18%; left: 8%; color: #f5c6d9; animation-delay: 1.2s;">✦</div>
+  <div class="float-deco text-2xl" style="bottom: 8%; right: 12%; color: #e8a0bf; animation-delay: 1.8s;">✧</div>
+  <div class="float-deco text-3xl" style="top: 45%; left: 2%; color: #c97a9b; animation-delay: 0.9s;">♡</div>
+  <div class="float-deco text-2xl" style="top: 65%; right: 4%; color: #f5c6d9; animation-delay: 1.5s;">♡</div>
+  <div class="float-deco text-2xl" style="top: 30%; right: 15%; color: #e8a0bf; animation-delay: 2s;">✿</div>
+  <div class="float-deco text-xl" style="bottom: 30%; left: 18%; color: #c97a9b; animation-delay: 2.3s;">✿</div>
+
+  <!-- 主容器 -->
+  <div class="max-w-md mx-auto px-4 py-6 flex flex-col min-h-screen relative z-10">
+
+    <!-- 標題列 -->
+    <div class="flex justify-between items-center mb-6">
+      <h1 class="text-2xl font-bold drop-shadow-md" style="color: #a3546e; text-shadow: 2px 2px 0px #f5c6d9;">
+        ♡ 拍照二選一 ♡
+      </h1>
+      <!-- 隱藏管理員按鈕（右上角彩蛋） -->
+      <button id="adminBtn" 
+        class="w-11 h-11 rounded-full bg-white/90 flex items-center justify-center text-lg shadow-md"
+        title="管理員開票">⚙️</button>
+    </div>
+
+    <!-- ===== 建立模式 ===== -->
+    <div id="createPanel" class="macaron-card p-5 mb-4">
+      <div class="flex items-center gap-2 mb-4">
+        <span class="text-2xl">🎀</span>
+        <h2 class="text-lg font-bold" style="color: #a3546e;">建立新投票</h2>
+      </div>
+
+      <!-- 題目 -->
+      <label class="block text-sm font-bold mb-1" style="color: #c97a9b;">♡ 投票題目</label>
+      <input id="questionInput" type="text" placeholder="例如：午餐吃哪間？" 
+        class="macaron-input w-full mb-4 text-base">
+
+      <!-- 照片上傳 -->
+      <div class="grid grid-cols-2 gap-4 mb-4">
+        <div>
+          <div id="photoA" class="photo-box flex items-center justify-center cursor-pointer">
+            <span class="text-sm text-center px-2 pointer-events-none font-bold" style="color: #e8a0bf;">
+              📷 點擊拍照<br>A
+            </span>
+            <input type="file" id="fileA" accept="image/*" capture="environment" class="hidden-input">
+          </div>
+          <p class="text-xs mt-2 text-center"><span class="option-label">選項 A</span></p>
+        </div>
+        <div>
+          <div id="photoB" class="photo-box flex items-center justify-center cursor-pointer">
+            <span class="text-sm text-center px-2 pointer-events-none font-bold" style="color: #e8a0bf;">
+              📷 點擊拍照<br>B
+            </span>
+            <input type="file" id="fileB" accept="image/*" capture="environment" class="hidden-input">
+          </div>
+          <p class="text-xs mt-2 text-center"><span class="option-label">選項 B</span></p>
+        </div>
+      </div>
+
+      <!-- 截止時間 -->
+      <label class="block text-sm font-bold mb-1" style="color: #c97a9b;">⏰ 截止時間</label>
+      <input id="deadlineInput" type="datetime-local" class="macaron-input w-full mb-5 text-base">
+
+      <!-- 建立按鈕 -->
+      <button id="createBtn" class="macaron-btn w-full py-3.5 text-lg">
+        🎀 建立投票 🎀
+      </button>
+      <p class="text-xs mt-3 text-center" style="color: #e8a0bf;">建立後會產生專屬連結，可分享給朋友投票</p>
+    </div>
+
+    <!-- ===== 投票模式 ===== -->
+    <div id="votePanel" class="hidden flex-1 flex flex-col">
+      <!-- 題目 & 倒數 -->
+      <div class="macaron-card p-4 mb-4">
+        <h2 id="displayQuestion" class="text-xl font-bold mb-3 text-center" style="color: #a3546e;">投票題目</h2>
+        <div class="flex justify-between items-center">
+          <span class="text-sm font-bold" style="color: #c97a9b;">⏳ 截止倒數</span>
+          <div id="countdown" class="countdown-box text-lg">00:00:00</div>
+        </div>
+      </div>
+
+      <!-- 圖片 + 投票按鈕 -->
+      <div class="grid grid-cols-2 gap-4 mb-6">
+        <div class="flex flex-col">
+          <div id="votePhotoA" class="photo-box mb-2"></div>
+          <button id="voteA" class="macaron-btn w-full py-3 text-base mb-1">投 A ♡</button>
+          <p id="countA" class="text-center text-sm font-bold" style="color: #a3546e;">0 票</p>
+        </div>
+        <div class="flex flex-col">
+          <div id="votePhotoB" class="photo-box mb-2"></div>
+          <button id="voteB" class="macaron-btn w-full py-3 text-base mb-1">投 B ♡</button>
+          <p id="countB" class="text-center text-sm font-bold" style="color: #a3546e;">0 票</p>
+        </div>
+      </div>
+
+      <!-- 開票結果 -->
+      <div id="resultPanel" class="hidden macaron-card p-5 mt-auto result-pop">
+        <h3 class="text-lg font-bold mb-3 text-center" style="color: #a3546e;">📊 開票結果</h3>
+        <div class="flex justify-around items-center">
+          <div class="text-center">
+            <p class="text-sm font-bold" style="color: #c97a9b;">A</p>
+            <p id="resultA" class="text-4xl font-bold" style="color: #a3546e;">0</p>
+            <p class="text-xs" style="color: #e8a0bf;">票</p>
+          </div>
+          <div class="text-3xl" style="color: #f5c6d9;">VS</div>
+          <div class="text-center">
+            <p class="text-sm font-bold" style="color: #c97a9b;">B</p>
+            <p id="resultB" class="text-4xl font-bold" style="color: #a3546e;">0</p>
+            <p class="text-xs" style="color: #e8a0bf;">票</p>
+          </div>
+        </div>
+        <p id="winnerText" class="text-center mt-4 font-bold text-lg" style="color: #a3546e;"></p>
+      </div>
+
+      <!-- 分享連結 -->
+      <div id="sharePanel" class="hidden mt-4 macaron-card p-4">
+        <p class="text-xs font-bold mb-2" style="color: #c97a9b;">🔗 分享連結：</p>
+        <div class="flex gap-2">
+          <input id="shareUrl" type="text" readonly class="flex-1 macaron-input text-sm">
+          <button id="copyBtn" class="macaron-btn px-5 py-2 text-sm whitespace-nowrap">複製</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 載入中 -->
+  <div id="loading" class="hidden fixed inset-0 bg-pink-900/20 backdrop-blur-sm flex items-center justify-center z-50">
+    <div class="macaron-card p-8 flex flex-col items-center">
+      <div class="macaron-spinner mb-4"></div>
+      <p class="font-bold" style="color: #a3546e;">處理中...</p>
+    </div>
+  </div>
+
+  <script>
+    // ===== 你的 GAS Web App 網址 =====
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbx3gsB67vyl88vJ0Kvd2zZDZyR5IHpAp4yUx774HA6iop4VvBDy0PbKUJbxJEC1CWoo/exec';
+
+    // ===== 狀態 =====
+    let currentPollId = null;
+    let pollData = null;
+    let countdownInterval = null;
+
+    // ===== DOM =====
+    const createPanel   = document.getElementById('createPanel');
+    const votePanel     = document.getElementById('votePanel');
+    const questionInput = document.getElementById('questionInput');
+    const deadlineInput = document.getElementById('deadlineInput');
+    const photoA        = document.getElementById('photoA');
+    const photoB        = document.getElementById('photoB');
+    const fileA         = document.getElementById('fileA');
+    const fileB         = document.getElementById('fileB');
+    const createBtn     = document.getElementById('createBtn');
+    const adminBtn      = document.getElementById('adminBtn');
+    const loading       = document.getElementById('loading');
+    const sharePanel    = document.getElementById('sharePanel');
+    const shareUrlInput = document.getElementById('shareUrl');
+    const copyBtn       = document.getElementById('copyBtn');
+    const resultPanel   = document.getElementById('resultPanel');
+    const displayQuestion = document.getElementById('displayQuestion');
+    const countdownEl   = document.getElementById('countdown');
+    const votePhotoA    = document.getElementById('votePhotoA');
+    const votePhotoB    = document.getElementById('votePhotoB');
+    const voteA         = document.getElementById('voteA');
+    const voteB         = document.getElementById('voteB');
+    const countA        = document.getElementById('countA');
+    const countB        = document.getElementById('countB');
+    const resultA       = document.getElementById('resultA');
+    const resultB       = document.getElementById('resultB');
+    const winnerText    = document.getElementById('winnerText');
+
+    let imageDataA = null;
+    let imageDataB = null;
+
+    // ===== 工具 =====
+    function showLoading(show) { loading.classList.toggle('hidden', !show); }
+
+    // 產生 pollId (P + 時間戳 + 亂數)
+    function generatePollId() {
+      return 'P' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+    // Canvas 壓縮 (最長邊 800px) 並置中裁切為 1:1 正方形
+    function compressImage(file, maxSize = 800) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const side = Math.min(img.width, img.height);
+            const sx = (img.width - side) / 2;
+            const sy = (img.height - side) / 2;
+            const targetSize = Math.min(side, maxSize);
+            const canvas = document.createElement('canvas');
+            canvas.width = targetSize;
+            canvas.height = targetSize;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, sx, sy, side, side, 0, 0, targetSize, targetSize);
+            resolve(canvas.toDataURL('image/jpeg', 0.8));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function setPhotoPreview(el, dataUrl) {
+      if (dataUrl) {
+        el.style.backgroundImage = `url(${dataUrl})`;
+        el.classList.add('has-image');
+        el.classList.remove('border-dashed');
+        const span = el.querySelector('span');
+        if (span) span.style.display = 'none';
+      } else {
+        el.style.backgroundImage = '';
+        el.classList.remove('has-image');
+        el.classList.add('border-dashed');
+        const span = el.querySelector('span');
+        if (span) span.style.display = 'block';
+      }
+    }
+
+    // ===== 上傳 =====
+    photoA.addEventListener('click', () => fileA.click());
+    photoB.addEventListener('click', () => fileB.click());
+
+    fileA.addEventListener('change', async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try { imageDataA = await compressImage(f); setPhotoPreview(photoA, imageDataA); }
+      catch { alert('圖片處理失敗，請重試'); }
+    });
+    fileB.addEventListener('change', async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try { imageDataB = await compressImage(f); setPhotoPreview(photoB, imageDataB); }
+      catch { alert('圖片處理失敗，請重試'); }
+    });
+
+    // ===== 建立投票（對應 GAS action: "create"）=====
+    createBtn.addEventListener('click', async () => {
+      const question = questionInput.value.trim();
+      if (!question) return alert('請輸入投票題目');
+      if (!imageDataA || !imageDataB) return alert('請上傳 A、B 兩張照片');
+      const deadline = deadlineInput.value;
+      if (!deadline) return alert('請設定截止時間');
+
+      showLoading(true);
+      const pollId = generatePollId();
+      try {
+        const payload = {
+          action: 'create',
+          pollId: pollId,
+          title: question,
+          imgA: imageDataA,
+          imgB: imageDataB,
+          deadline: new Date(deadline).toISOString()
+        };
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.success) {
+          currentPollId = data.pollId;
+          const url = new URL(window.location.href);
+          url.searchParams.set('poll', currentPollId);
+          shareUrlInput.value = url.toString();
+          sharePanel.classList.remove('hidden');
+          await refreshPollData();
+          enterVoteMode();
+        } else {
+          alert('建立失敗：' + (data.error || '未知錯誤'));
+        }
+      } catch (err) {
+        console.error(err);
+        alert('網路錯誤，請稍後再試');
+      } finally { showLoading(false); }
+    });
+
+    // ===== 投票模式 =====
+    function enterVoteMode() {
+      if (!pollData) return;
+      createPanel.classList.add('hidden');
+      votePanel.classList.remove('hidden');
+
+      displayQuestion.textContent = pollData.title || '投票題目';
+      if (pollData.imgA) {
+        votePhotoA.style.backgroundImage = `url(${pollData.imgA})`;
+        votePhotoA.classList.add('has-image');
+      }
+      if (pollData.imgB) {
+        votePhotoB.style.backgroundImage = `url(${pollData.imgB})`;
+        votePhotoB.classList.add('has-image');
+      }
+      updateVoteCounts();
+
+      const isClosed = (pollData.status === 'revealed') ||
+                       (pollData.deadline && new Date() >= new Date(pollData.deadline));
+      if (isClosed) {
+        lockVoting();
+        showResult();
+      }
+
+      if (countdownInterval) clearInterval(countdownInterval);
+      countdownInterval = setInterval(() => {
+        checkDeadlineAndUpdate();
+        updateCountdownDisplay();
+      }, 1000);
+      updateCountdownDisplay();
+
+      adminBtn.onclick = () => {
+        if (!currentPollId) return;
+        if (confirm('管理員開票：確定要提前結束投票並公布結果嗎？')) adminClosePoll();
+      };
+    }
+
+    // 管理員提前開票（對應 GAS action: "reveal"）
+    async function adminClosePoll() {
+      if (!currentPollId) return;
+      showLoading(true);
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'reveal', pollId: currentPollId })
+        });
+        const data = await res.json();
+        if (data.success) {
+          pollData.status = 'revealed';
+          lockVoting();
+          await refreshPollData();
+          showResult();
+        } else {
+          alert('開票失敗：' + (data.error || '未知錯誤'));
+        }
+      } catch { alert('網路錯誤'); }
+      finally { showLoading(false); }
+    }
+
+    function updateVoteCounts() {
+      if (!pollData) return;
+      countA.textContent = `${pollData.votesA || 0} 票`;
+      countB.textContent = `${pollData.votesB || 0} 票`;
+    }
+
+    // 投票（對應 GAS action: "vote"，choice 為 'A' 或 'B'）
+    async function castVote(option) {
+      if (!currentPollId || !pollData) return;
+      if (pollData.status === 'revealed') return alert('投票已截止');
+      if (pollData.deadline && new Date() >= new Date(pollData.deadline)) {
+        return alert('投票已截止');
+      }
+      const key = `voted_${currentPollId}`;
+      if (localStorage.getItem(key)) return alert('你已經投過票了！');
+
+      showLoading(true);
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'vote', pollId: currentPollId, choice: option })
+        });
+        const data = await res.json();
+        if (data.success) {
+          localStorage.setItem(key, 'true');
+          await refreshPollData();
+          alert('投票成功！♡');
+          if (pollData.status === 'revealed' || (pollData.deadline && new Date() >= new Date(pollData.deadline))) {
+            lockVoting();
+            showResult();
+          }
+        } else {
+          alert('投票失敗：' + (data.error || '未知錯誤'));
+        }
+      } catch { alert('網路錯誤，請稍後再試'); }
+      finally { showLoading(false); }
+    }
+
+    voteA.addEventListener('click', () => castVote('A'));
+    voteB.addEventListener('click', () => castVote('B'));
+
+    function lockVoting() {
+      voteA.disabled = true; voteB.disabled = true;
+      if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+      countdownEl.textContent = '已截止';
+      countdownEl.style.color = '#b0bec5';
+      countdownEl.style.textShadow = 'none';
+    }
+
+    function checkDeadlineAndUpdate() {
+      if (!pollData?.deadline) return;
+      const now = Date.now();
+      const dl = new Date(pollData.deadline).getTime();
+      if (now >= dl && pollData.status !== 'revealed') {
+        pollData.status = 'revealed';
+        lockVoting();
+        refreshPollData().then(showResult);
+      }
+    }
+
+    function updateCountdownDisplay() {
+      if (!pollData?.deadline || pollData.status === 'revealed') return;
+      const diff = new Date(pollData.deadline).getTime() - Date.now();
+      if (diff <= 0) { countdownEl.textContent = '00:00:00'; return; }
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      countdownEl.textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+
+    function showResult() {
+      if (!pollData) return;
+      resultPanel.classList.remove('hidden');
+      resultA.textContent = pollData.votesA || 0;
+      resultB.textContent = pollData.votesB || 0;
+      if ((pollData.votesA || 0) > (pollData.votesB || 0)) winnerText.textContent = '🏆 選項 A 勝出！ ♡';
+      else if ((pollData.votesB || 0) > (pollData.votesA || 0)) winnerText.textContent = '🏆 選項 B 勝出！ ♡';
+      else winnerText.textContent = '⚖️ 平手！ ♡';
+      voteA.style.opacity = '0.5'; voteB.style.opacity = '0.5';
+    }
+
+    // 重新取得投票資料（對應 GAS doGet，參數 poll）
+    async function refreshPollData() {
+      if (!currentPollId) return;
+      try {
+        const res = await fetch(`${GAS_API_URL}?poll=${encodeURIComponent(currentPollId)}`);
+        const data = await res.json();
+        if (!data.error) {
+          pollData = data;
+          updateVoteCounts();
+          if (pollData.status === 'revealed' || (pollData.deadline && new Date() >= new Date(pollData.deadline))) {
+            lockVoting();
+            showResult();
+          }
+        } else {
+          console.warn('取得投票失敗：', data.error);
+        }
+      } catch (err) { console.error('刷新失敗', err); }
+    }
+
+    copyBtn.addEventListener('click', () => {
+      shareUrlInput.select();
+      document.execCommand('copy');
+      alert('連結已複製！♡');
+    });
+
+    // ===== 頁面載入 =====
+    window.addEventListener('DOMContentLoaded', async () => {
+      const pollId = new URLSearchParams(window.location.search).get('poll');
+      if (pollId) {
+        currentPollId = pollId;
+        showLoading(true);
+        try {
+          const res = await fetch(`${GAS_API_URL}?poll=${encodeURIComponent(pollId)}`);
+          const data = await res.json();
+          if (!data.error) {
+            pollData = data;
+            createPanel.classList.add('hidden');
+            votePanel.classList.remove('hidden');
+            enterVoteMode();
+            sharePanel.classList.add('hidden');
+            if (pollData.status === 'revealed' || (pollData.deadline && new Date() >= new Date(pollData.deadline))) {
+              lockVoting();
+              showResult();
+            }
+          } else {
+            alert('找不到此投票，可能已刪除');
+          }
+        } catch { alert('載入投票失敗'); }
+        finally { showLoading(false); }
+      } else {
+        createPanel.classList.remove('hidden');
+        votePanel.classList.add('hidden');
+        const now = new Date();
+        now.setHours(now.getHours() + 1);
+        const pad = n => String(n).padStart(2, '0');
+        deadlineInput.value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      }
+    });
+  </script>
+</body>
+</html>
