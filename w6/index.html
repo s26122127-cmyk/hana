@@ -396,7 +396,13 @@
             canvas.height = targetSize;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, sx, sy, side, side, 0, 0, targetSize, targetSize);
-            resolve(canvas.toDataURL('image/jpeg', 0.8));
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+            // 檢查大小（Base64 字串過長會導致 GAS 失敗）
+            if (dataUrl.length > 600000) {
+              reject(new Error('圖片太大，請重新拍攝或選擇較小的照片'));
+              return;
+            }
+            resolve(dataUrl);
           };
           img.onerror = reject;
           img.src = e.target.result;
@@ -425,13 +431,23 @@
     // ===== 上傳（改用 label 觸發，不需 JS click） =====
     fileA.addEventListener('change', async (e) => {
       const f = e.target.files[0]; if (!f) return;
-      try { imageDataA = await compressImage(f); setPhotoPreview(photoA, imageDataA); }
-      catch { alert('圖片處理失敗，請重試'); }
+      try {
+        imageDataA = await compressImage(f);
+        setPhotoPreview(photoA, imageDataA);
+      } catch (err) {
+        alert(err.message || '圖片處理失敗，請重試');
+        fileA.value = '';
+      }
     });
     fileB.addEventListener('change', async (e) => {
       const f = e.target.files[0]; if (!f) return;
-      try { imageDataB = await compressImage(f); setPhotoPreview(photoB, imageDataB); }
-      catch { alert('圖片處理失敗，請重試'); }
+      try {
+        imageDataB = await compressImage(f);
+        setPhotoPreview(photoB, imageDataB);
+      } catch (err) {
+        alert(err.message || '圖片處理失敗，請重試');
+        fileB.value = '';
+      }
     });
 
     // ===== 建立投票（對應 GAS action: "create"）=====
@@ -458,7 +474,14 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        const data = await res.json();
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (parseErr) {
+          console.error('GAS 回傳非 JSON：', text);
+          throw new Error('伺服器回傳格式錯誤，請檢查 GAS 部署與 FOLDER_ID 是否正確。\n回應內容：' + text.substring(0, 200));
+        }
         if (data.success) {
           currentPollId = data.pollId;
           const url = new URL(window.location.href);
@@ -468,11 +491,11 @@
           await refreshPollData();
           enterVoteMode();
         } else {
-          alert('建立失敗：' + (data.error || '未知錯誤'));
+          alert('建立失敗：' + (data.error || JSON.stringify(data)));
         }
       } catch (err) {
-        console.error(err);
-        alert('網路錯誤，請稍後再試');
+        console.error('建立投票錯誤:', err);
+        alert('建立失敗：\n' + err.message);
       } finally { showLoading(false); }
     });
 
@@ -523,17 +546,21 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'reveal', pollId: currentPollId })
         });
-        const data = await res.json();
+        const text = await res.text();
+        let data;
+        try { data = JSON.parse(text); }
+        catch { throw new Error('伺服器回傳格式錯誤：' + text.substring(0, 200)); }
         if (data.success) {
           pollData.status = 'revealed';
           lockVoting();
           await refreshPollData();
           showResult();
         } else {
-          alert('開票失敗：' + (data.error || '未知錯誤'));
+          alert('開票失敗：' + (data.error || JSON.stringify(data)));
         }
-      } catch { alert('網路錯誤'); }
-      finally { showLoading(false); }
+      } catch (err) {
+        alert('開票失敗：\n' + err.message);
+      } finally { showLoading(false); }
     }
 
     function updateVoteCounts() {
@@ -559,7 +586,10 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'vote', pollId: currentPollId, choice: option })
         });
-        const data = await res.json();
+        const text = await res.text();
+        let data;
+        try { data = JSON.parse(text); }
+        catch { throw new Error('伺服器回傳格式錯誤：' + text.substring(0, 200)); }
         if (data.success) {
           localStorage.setItem(key, 'true');
           await refreshPollData();
@@ -569,10 +599,11 @@
             showResult();
           }
         } else {
-          alert('投票失敗：' + (data.error || '未知錯誤'));
+          alert('投票失敗：' + (data.error || JSON.stringify(data)));
         }
-      } catch { alert('網路錯誤，請稍後再試'); }
-      finally { showLoading(false); }
+      } catch (err) {
+        alert('投票失敗：\n' + err.message);
+      } finally { showLoading(false); }
     }
 
     voteA.addEventListener('click', () => castVote('A'));
@@ -623,7 +654,10 @@
       if (!currentPollId) return;
       try {
         const res = await fetch(`${GAS_API_URL}?poll=${encodeURIComponent(currentPollId)}`);
-        const data = await res.json();
+        const text = await res.text();
+        let data;
+        try { data = JSON.parse(text); }
+        catch { throw new Error('伺服器回傳格式錯誤：' + text.substring(0, 200)); }
         if (!data.error) {
           pollData = data;
           updateVoteCounts();
@@ -651,7 +685,10 @@
         showLoading(true);
         try {
           const res = await fetch(`${GAS_API_URL}?poll=${encodeURIComponent(pollId)}`);
-          const data = await res.json();
+          const text = await res.text();
+          let data;
+          try { data = JSON.parse(text); }
+          catch { throw new Error('伺服器回傳格式錯誤：' + text.substring(0, 200)); }
           if (!data.error) {
             pollData = data;
             createPanel.classList.add('hidden');
@@ -665,8 +702,9 @@
           } else {
             alert('找不到此投票，可能已刪除');
           }
-        } catch { alert('載入投票失敗'); }
-        finally { showLoading(false); }
+        } catch (err) {
+          alert('載入投票失敗：\n' + err.message);
+        } finally { showLoading(false); }
       } else {
         createPanel.classList.remove('hidden');
         votePanel.classList.add('hidden');
