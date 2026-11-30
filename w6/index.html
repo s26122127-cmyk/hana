@@ -117,8 +117,14 @@
       letter-spacing: 2px;
     }
 
-    /* ===== 隱藏 input ===== */
-    .hidden-input { display: none; }
+    /* ===== 隱藏 input（保持可觸發，不用 display:none） ===== */
+    .hidden-input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+    }
 
     /* ===== 飄浮裝飾 ===== */
     .float-deco {
@@ -223,24 +229,30 @@
       <input id="questionInput" type="text" placeholder="例如：午餐吃哪間？" 
         class="macaron-input w-full mb-4 text-base">
 
-      <!-- 照片上傳 -->
+      <!-- 照片上傳（使用 label 觸發，手機相容性最佳） -->
       <div class="grid grid-cols-2 gap-4 mb-4">
+        <!-- A 選項 -->
         <div>
-          <div id="photoA" class="photo-box flex items-center justify-center cursor-pointer">
-            <span class="text-sm text-center px-2 pointer-events-none font-bold" style="color: #e8a0bf;">
-              📷 點擊拍照<br>A
-            </span>
-            <input type="file" id="fileA" accept="image/*" capture="environment" class="hidden-input">
-          </div>
+          <label for="fileA" class="block cursor-pointer">
+            <div id="photoA" class="photo-box flex items-center justify-center">
+              <span class="text-sm text-center px-2 font-bold" style="color: #e8a0bf; pointer-events: none;">
+                📷 點擊拍照<br>A
+              </span>
+            </div>
+          </label>
+          <input type="file" id="fileA" accept="image/*" capture="environment" class="hidden-input">
           <p class="text-xs mt-2 text-center"><span class="option-label">選項 A</span></p>
         </div>
+        <!-- B 選項 -->
         <div>
-          <div id="photoB" class="photo-box flex items-center justify-center cursor-pointer">
-            <span class="text-sm text-center px-2 pointer-events-none font-bold" style="color: #e8a0bf;">
-              📷 點擊拍照<br>B
-            </span>
-            <input type="file" id="fileB" accept="image/*" capture="environment" class="hidden-input">
-          </div>
+          <label for="fileB" class="block cursor-pointer">
+            <div id="photoB" class="photo-box flex items-center justify-center">
+              <span class="text-sm text-center px-2 font-bold" style="color: #e8a0bf; pointer-events: none;">
+                📷 點擊拍照<br>B
+              </span>
+            </div>
+          </label>
+          <input type="file" id="fileB" accept="image/*" capture="environment" class="hidden-input">
           <p class="text-xs mt-2 text-center"><span class="option-label">選項 B</span></p>
         </div>
       </div>
@@ -410,10 +422,7 @@
       }
     }
 
-    // ===== 上傳 =====
-    photoA.addEventListener('click', () => fileA.click());
-    photoB.addEventListener('click', () => fileB.click());
-
+    // ===== 上傳（改用 label 觸發，不需 JS click） =====
     fileA.addEventListener('change', async (e) => {
       const f = e.target.files[0]; if (!f) return;
       try { imageDataA = await compressImage(f); setPhotoPreview(photoA, imageDataA); }
